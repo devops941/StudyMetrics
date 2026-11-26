@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  listDatasets,
   validateDataset,
   cleanDataset,
   fetchDatasetVersions,
   fetchCleaningLogs,
 } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -42,14 +42,14 @@ export const DataQualityPage: React.FC = () => {
   ]);
   const [cleaningResult, setCleaningResult] = useState<CleaningResultState | null>(null);
 
-  const { data: datasetsData, isLoading: isDatasetsLoading } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, datasets, setActiveDatasetId, isLoading: isDatasetsLoading, refetchDatasets } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   const {
     data: valReport,
@@ -74,13 +74,15 @@ export const DataQualityPage: React.FC = () => {
   });
 
   const cleanMutation = useMutation({
-    mutationFn: () => cleanDataset(activeDataset.id, selectedActions),
+    mutationFn: () => (activeDataset ? cleanDataset(activeDataset.id, selectedActions) : Promise.reject(new Error('No active dataset'))),
     onSuccess: (data) => {
       setCleaningResult(data);
-      queryClient.invalidateQueries({ queryKey: ['validation', activeDataset.id] });
-      queryClient.invalidateQueries({ queryKey: ['versions', activeDataset.id] });
-      queryClient.invalidateQueries({ queryKey: ['logs', activeDataset.id] });
-      queryClient.invalidateQueries({ queryKey: ['datasets'] });
+      if (activeDataset) {
+        queryClient.invalidateQueries({ queryKey: ['validation', activeDataset.id] });
+        queryClient.invalidateQueries({ queryKey: ['versions', activeDataset.id] });
+        queryClient.invalidateQueries({ queryKey: ['logs', activeDataset.id] });
+      }
+      refetchDatasets();
       refetchValidation();
       refetchVersions();
       refetchLogs();
@@ -94,6 +96,7 @@ export const DataQualityPage: React.FC = () => {
   };
 
   const handleDatasetChange = (newId: string) => {
+    setActiveDatasetId(newId);
     setSearchParams({ id: newId });
     setCleaningResult(null);
   };

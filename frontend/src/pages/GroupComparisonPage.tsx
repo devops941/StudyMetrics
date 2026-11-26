@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listDatasets, runGroupComparison } from '../services/api/client';
+import { runGroupComparison } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import {
   GitCompare,
   AlertTriangle,
@@ -37,14 +38,14 @@ export const GroupComparisonPage: React.FC = () => {
   const [testType, setTestType] = useState<string>('auto');
   const [hoveredBox, setHoveredBox] = useState<HoveredBox | null>(null);
 
-  const { data: datasetsData } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, setActiveDatasetId } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   // Cohort bins and labels based on selected factor
   const bins =

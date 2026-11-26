@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listDatasets, runCorrelation, runGroupComparison } from '../services/api/client';
+import { runCorrelation, runGroupComparison } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import {
   Clock,
   TrendingUp,
@@ -20,14 +21,14 @@ export const StudyTimeAnalysisPage: React.FC = () => {
   const [targetY, setTargetY] = useState<string>('exam_score');
   const [hoveredPoint, setHoveredPoint] = useState<{ x: number; y: number } | null>(null);
 
-  const { data: datasetsData } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, setActiveDatasetId } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   const { data: corrData, isLoading } = useQuery({
     queryKey: ['correlation', activeDataset?.id, 'study_hours_daily', targetY, method],

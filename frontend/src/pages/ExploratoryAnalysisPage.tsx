@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listDatasets, runEDA } from '../services/api/client';
+import { runEDA } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import {
   BarChart2,
   Table,
@@ -18,14 +19,14 @@ export const ExploratoryAnalysisPage: React.FC = () => {
   const [chartMode, setChartMode] = useState<ChartMode>('histogram');
   const [selectedCol, setSelectedCol] = useState<string>('all');
 
-  const { data: datasetsData } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, setActiveDatasetId } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   const { data: edaData, isLoading } = useQuery({
     queryKey: ['eda', activeDataset?.id],

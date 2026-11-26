@@ -1,31 +1,31 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { listDatasets, uploadDataset, fetchDatasetPreview } from '../services/api/client';
-import { Upload, FileSpreadsheet, Eye, ArrowRight, Check, CheckCircle } from 'lucide-react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { uploadDataset, fetchDatasetPreview, createSampleDataset } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
+import { Upload, FileSpreadsheet, Eye, ArrowRight, Check, CheckCircle, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const DatasetsPage: React.FC = () => {
-  const queryClient = useQueryClient();
-  const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
+  const { datasets, activeDatasetId, setActiveDatasetId, refetchDatasets, isLoading } = useActiveDataset();
+  const [selectedPreviewId, setSelectedPreviewId] = useState<string | null>(null);
   const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
-  const { data: datasetsData, isLoading } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
+  const previewTargetId = selectedPreviewId || activeDatasetId;
 
   const { data: previewData, isLoading: isPreviewLoading } = useQuery({
-    queryKey: ['preview', selectedDatasetId],
-    queryFn: () => (selectedDatasetId ? fetchDatasetPreview(selectedDatasetId, 15) : null),
-    enabled: !!selectedDatasetId,
+    queryKey: ['preview', previewTargetId],
+    queryFn: () => (previewTargetId ? fetchDatasetPreview(previewTargetId, 15) : null),
+    enabled: !!previewTargetId,
   });
 
   const uploadMutation = useMutation({
     mutationFn: uploadDataset,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['datasets'] });
-      setSelectedDatasetId(data.dataset_id);
-      setUploadSuccessMsg(`"${data.metadata.original_name}" uploaded successfully (${data.metadata.row_count} rows, ${data.metadata.column_count} columns).`);
+    onSuccess: async (data) => {
+      await refetchDatasets();
+      setActiveDatasetId(data.dataset_id);
+      setSelectedPreviewId(data.dataset_id);
+      setUploadSuccessMsg(`"${data.metadata.original_name}" uploaded successfully and activated (${data.metadata.row_count} rows, ${data.metadata.column_count} columns).`);
     },
   });
 
@@ -36,7 +36,21 @@ export const DatasetsPage: React.FC = () => {
     }
   };
 
-  const datasets = datasetsData?.datasets || [];
+  const handleGenerateSample = async () => {
+    try {
+      setIsGenerating(true);
+      const res = await createSampleDataset(200);
+      await refetchDatasets();
+      setActiveDatasetId(res.dataset_id);
+      setSelectedPreviewId(res.dataset_id);
+      setUploadSuccessMsg(`Sample research cohort created and activated (${res.metadata.row_count} rows).`);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to generate sample dataset.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   return (
     <div className="space-y-6 w-full max-w-[1600px] mx-auto">
@@ -89,42 +103,88 @@ export const DatasetsPage: React.FC = () => {
 
       {/* Dataset Selection List */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-        <h3 className="text-md font-bold text-slate-900 mb-3">Available Datasets</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-md font-bold text-slate-900">Available Datasets</h3>
+          <button
+            onClick={handleGenerateSample}
+            disabled={isGenerating}
+            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+            {isGenerating ? 'Generating...' : 'Generate Sample Data (200 rows)'}
+          </button>
+        </div>
+
         {isLoading ? (
           <p className="text-sm text-slate-500">Loading datasets...</p>
         ) : datasets.length === 0 ? (
-          <p className="text-sm text-slate-500">No datasets uploaded yet.</p>
+          <div className="text-center py-8">
+            <p className="text-sm text-slate-500 mb-3">No datasets uploaded yet in the database.</p>
+            <button
+              onClick={handleGenerateSample}
+              disabled={isGenerating}
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shadow-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {isGenerating ? 'Generating...' : 'Generate Sample Research Dataset'}
+            </button>
+          </div>
         ) : (
           <div className="divide-y divide-slate-100">
             {datasets.map((d) => (
               <div
                 key={d.id}
-                onClick={() => setSelectedDatasetId(d.id)}
-                className={`py-3 px-3 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
-                  selectedDatasetId === d.id ? 'bg-emerald-50/70 border border-emerald-200' : 'hover:bg-slate-50'
+                onClick={() => setSelectedPreviewId(d.id)}
+                className={`py-3 px-3 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-colors ${
+                  previewTargetId === d.id ? 'bg-emerald-50/70 border border-emerald-200' : 'hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <FileSpreadsheet className="h-5 w-5 text-slate-600" />
+                  <FileSpreadsheet className="h-5 w-5 text-slate-600 shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{d.original_name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-900">{d.original_name}</p>
+                      {activeDatasetId === d.id && (
+                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">
+                          ACTIVE
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-500">
                       {d.row_count} rows &bull; {d.column_count} columns &bull; Source: {d.source_type}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  {selectedDatasetId === d.id && (
-                    <span className="text-xs text-emerald-800 font-semibold flex items-center gap-1">
-                      <Check className="h-4 w-4" /> Selected
+                <div className="flex items-center gap-2">
+                  {activeDatasetId === d.id ? (
+                    <span className="text-xs text-emerald-800 font-bold flex items-center gap-1 px-2.5 py-1 bg-emerald-100/70 rounded-md">
+                      <Check className="h-3.5 w-3.5" /> Current Active
                     </span>
+                  ) : (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveDatasetId(d.id);
+                      }}
+                      className="px-3 py-1 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-md transition-colors shadow-xs"
+                    >
+                      Set as Active
+                    </button>
                   )}
                   <Link
-                    to={`/data-quality?id=${d.id}`}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-md flex items-center gap-1 transition-colors"
+                    to="/dashboard"
+                    onClick={() => setActiveDatasetId(d.id)}
+                    className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-md flex items-center gap-1 transition-colors"
                   >
-                    Data Quality <ArrowRight className="h-3 w-3" />
+                    Analyze <ArrowRight className="h-3 w-3" />
+                  </Link>
+                  <Link
+                    to={`/data-quality?id=${d.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-medium rounded-md border border-slate-200 transition-colors"
+                  >
+                    Quality Audit
                   </Link>
                 </div>
               </div>
@@ -134,7 +194,7 @@ export const DatasetsPage: React.FC = () => {
       </div>
 
       {/* Dataset Preview Table */}
-      {selectedDatasetId && (
+      {previewTargetId && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-md font-bold text-slate-900 flex items-center gap-2">

@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useActiveDataset } from '../../context/DatasetContext';
 import {
   LayoutDashboard,
   Database,
@@ -11,6 +12,7 @@ import {
   TableProperties,
   FileSpreadsheet,
   ShieldCheck,
+  Layers,
 } from 'lucide-react';
 
 interface NavSection {
@@ -50,10 +52,23 @@ const navSections: NavSection[] = [
 ];
 
 export const Sidebar: React.FC = () => {
+  const { activeDataset } = useActiveDataset();
+
   return (
     <aside className="w-64 bg-slate-900 text-slate-300 flex-shrink-0 sticky top-16 h-[calc(100vh-4rem)] flex flex-col justify-between border-r border-slate-800 p-3.5 select-none z-20">
       {/* Navigation Sections */}
       <div className="space-y-4 overflow-y-auto pr-1 flex-1">
+        {activeDataset && (
+          <div className="mb-2 p-2.5 bg-slate-800/90 rounded-lg border border-slate-700/80 text-xs">
+            <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">
+              <span className="flex items-center gap-1"><Layers className="h-3 w-3 text-emerald-400" /> Active Cohort</span>
+              <span className="text-emerald-400 font-semibold">{activeDataset.row_count} rows</span>
+            </div>
+            <p className="font-semibold text-slate-200 truncate text-[11px]" title={activeDataset.original_name}>
+              {activeDataset.original_name}
+            </p>
+          </div>
+        )}
         {navSections.map((section) => (
           <div key={section.title} className="space-y-0.5">
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">

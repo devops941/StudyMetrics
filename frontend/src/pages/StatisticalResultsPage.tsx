@@ -1,19 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listDatasets, runCorrelation, runGroupComparison } from '../services/api/client';
+import { runCorrelation, runGroupComparison } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import { TableProperties, AlertTriangle, ArrowRight } from 'lucide-react';
 
 export const StatisticalResultsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { data: datasetsData } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, setActiveDatasetId } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   const { data: studyCorr } = useQuery({
     queryKey: ['correlation', activeDataset?.id, 'study_hours_daily', 'exam_score', 'pearson'],

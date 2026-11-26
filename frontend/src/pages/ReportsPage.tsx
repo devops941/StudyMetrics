@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listDatasets, createSession, downloadReportPdf, downloadReportExcel } from '../services/api/client';
+import { createSession, downloadReportPdf, downloadReportExcel } from '../services/api/client';
+import { useActiveDataset } from '../context/DatasetContext';
 import { FileText, FileSpreadsheet, Download, ShieldCheck, AlertCircle, Layers, CheckCircle } from 'lucide-react';
 
 export const ReportsPage: React.FC = () => {
@@ -10,14 +10,14 @@ export const ReportsPage: React.FC = () => {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
 
-  const { data: datasetsData } = useQuery({
-    queryKey: ['datasets'],
-    queryFn: listDatasets,
-  });
-
-  const datasets = datasetsData?.datasets || [];
+  const { activeDataset, datasets, setActiveDatasetId } = useActiveDataset();
   const requestedId = searchParams.get('id');
-  const activeDataset = datasets.find((d) => d.id === requestedId) || datasets[0];
+
+  useEffect(() => {
+    if (requestedId && requestedId !== activeDataset?.id) {
+      setActiveDatasetId(requestedId);
+    }
+  }, [requestedId, activeDataset?.id, setActiveDatasetId]);
 
   const handleExportPdf = async () => {
     try {
@@ -80,7 +80,10 @@ export const ReportsPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <select
                 value={activeDataset.id}
-                onChange={(e) => setSearchParams({ id: e.target.value })}
+                onChange={(e) => {
+                  setActiveDatasetId(e.target.value);
+                  setSearchParams({ id: e.target.value });
+                }}
                 className="text-sm font-bold text-slate-900 bg-transparent border-b border-slate-300 focus:outline-none focus:border-emerald-600 py-0.5 cursor-pointer"
               >
                 {datasets.map((d) => (

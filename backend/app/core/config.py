@@ -24,7 +24,8 @@ class Settings(BaseSettings):
 
     @property
     def upload_path(self) -> Path:
-        path = Path(self.UPLOAD_DIR)
+        backend_dir = Path(__file__).resolve().parent.parent.parent
+        path = backend_dir / "storage" / "uploads"
         path.mkdir(parents=True, exist_ok=True)
         return path
 

@@ -25,5 +25,9 @@ def get_file_path(storage_key: str) -> Path:
     safe_name = Path(storage_key).name
     path = settings.upload_path / safe_name
     if not path.exists():
+        # Fallback to alternate workspace storage path if present
+        root_alt = Path(__file__).resolve().parent.parent.parent.parent / "storage" / "uploads" / safe_name
+        if root_alt.exists():
+            return root_alt
         raise FileNotFoundError(f"Storage file '{safe_name}' not found.")
     return path
