@@ -83,6 +83,44 @@ flowchart LR
 
 ## 🚀 4. How to Run the Project (Step-by-Step Guide)
 
+### Quick Run Commands (Copy & Paste)
+
+Run these in two separate PowerShell terminals from the project root:
+
+**Terminal 1 — Backend (FastAPI on Port 8001):**
+```powershell
+cd "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance\backend"
+python -m uvicorn app.main:app --reload --port 8001
+```
+
+**Terminal 2 — Frontend (Vite + React UI):**
+```powershell
+cd "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance\frontend"
+npm run dev
+```
+
+Open the URL printed in Terminal 2 (default: `http://localhost:5174`, or `http://localhost:5175` if 5174 is in use).
+
+---
+
+### Data Cleanup (Clear All MongoDB Records & Uploaded Files)
+
+To properly reset the application (drops all MongoDB collections, recreates indexes, and deletes all uploaded CSV/Excel files from `storage/uploads` and `backend/storage/uploads`):
+
+**Option 1 — Run from `backend/` directory (PowerShell / Command Prompt):**
+```powershell
+cd "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance\backend"
+python clear_db.py
+```
+
+**Option 2 — Run batch script from the project root:**
+```cmd
+cd /d "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance"
+clear_data.bat
+```
+
+---
+
 ### Prerequisites:
 - **Python**: 3.12 or newer
 - **Node.js**: v18 or newer (with `npm`)
@@ -99,7 +137,7 @@ Because StudyMetrics consists of a FastAPI backend and a React/Vite frontend, yo
 
 1. Navigate to the backend directory:
    ```powershell
-   cd d:\gokul\collage-python-project\StudyMetrics\backend
+   cd "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance\backend"
    ```
 2. *(Optional)* Create and activate a Python virtual environment:
    ```powershell
@@ -136,7 +174,7 @@ Because StudyMetrics consists of a FastAPI backend and a React/Vite frontend, yo
 
 1. Navigate to the frontend directory:
    ```powershell
-   cd d:\gokul\collage-python-project\StudyMetrics\frontend
+   cd "d:\gokul\M-Collage\LearnMetric – Student Study Behaviour & Academic Performance\frontend"
    ```
 2. Install frontend dependencies (if not already installed):
    ```powershell
@@ -228,8 +266,9 @@ StudyMetrics/
 |   `-- .env                           # Frontend environment variables
 |
 |-- sample_datasets/                   # 3 pre-packaged realistic research CSV datasets
+|-- clear_data.bat                     # Command Prompt script to clear MongoDB & uploaded files
 |-- README.md                          # Comprehensive project documentation
-`-- clear_db.py                        # Database reset utility
+`-- backend/clear_db.py                # Database & storage reset utility
 ```
 
 ---

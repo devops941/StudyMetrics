@@ -3,20 +3,42 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+def _resolve_numeric_series(df: pd.DataFrame, columns: Optional[List[str]] = None) -> Dict[str, pd.Series]:
+    """
+    Returns numeric Series for the requested (or all) columns, coercing
+    string-encoded numeric columns when at least 80% of non-null values parse as numbers.
+    """
+    candidate_cols = list(df.columns) if columns is None else [c for c in columns if c in df.columns]
+    numeric_cols: Dict[str, pd.Series] = {}
+
+    for col in candidate_cols:
+        series = df[col]
+        if pd.api.types.is_numeric_dtype(series) and not pd.api.types.is_bool_dtype(series):
+            numeric_cols[col] = series
+            continue
+
+        if pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series):
+            non_null = series.dropna()
+            if len(non_null) == 0:
+                continue
+            coerced = pd.to_numeric(non_null, errors="coerce")
+            if coerced.notna().sum() / len(non_null) >= 0.8:
+                numeric_cols[col] = pd.to_numeric(series, errors="coerce")
+
+    return numeric_cols
+
+
 def compute_descriptive_stats(df: pd.DataFrame, columns: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """
     Computes rigorous descriptive statistics for numerical columns in df.
     """
-    if columns is None:
-        target_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
-    else:
-        target_cols = [c for c in columns if c in df.columns and pd.api.types.is_numeric_dtype(df[c])]
+    numeric_cols = _resolve_numeric_series(df, columns)
 
     results = []
-    for col in target_cols:
-        series = df[col].dropna()
+    for col, raw_series in numeric_cols.items():
+        series = raw_series.dropna()
         n_valid = int(len(series))
-        n_missing = int(df[col].isna().sum())
+        n_missing = int(raw_series.isna().sum())
 
         if n_valid == 0:
             results.append({
@@ -57,16 +79,13 @@ def compute_chart_distributions(df: pd.DataFrame, columns: Optional[List[str]] =
     """
     Computes histogram bins and box plot summary metrics for frontend visualization.
     """
-    if columns is None:
-        target_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
-    else:
-        target_cols = [c for c in columns if c in df.columns and pd.api.types.is_numeric_dtype(df[c])]
+    numeric_cols = _resolve_numeric_series(df, columns)
 
     histograms = {}
     boxplots = {}
 
-    for col in target_cols:
-        series = df[col].dropna()
+    for col, raw_series in numeric_cols.items():
+        series = raw_series.dropna()
         if len(series) < 2:
             continue
 

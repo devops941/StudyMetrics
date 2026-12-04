@@ -73,6 +73,31 @@ export const ExploratoryAnalysisPage: React.FC = () => {
           <Activity className="h-6 w-6 text-emerald-700 animate-spin mx-auto mb-2" />
           <p className="text-sm text-slate-500">Computing descriptive statistics and distribution models...</p>
         </div>
+      ) : edaData && edaData.statistics.length === 0 ? (
+        <div className="bg-white rounded-xl border border-amber-200 shadow-sm p-8 text-center max-w-2xl mx-auto">
+          <AlertCircle className="h-10 w-10 text-amber-500 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-slate-900">No Numeric Variables Found</h3>
+          <p className="text-sm text-slate-600 mt-2">
+            The active dataset <span className="font-mono font-semibold text-slate-800">{activeDataset.original_name}</span>{' '}
+            contains only text or timestamp columns, so descriptive statistics and distribution charts cannot be computed.
+          </p>
+          {activeDataset.columns && activeDataset.columns.length > 0 && (
+            <p className="text-xs text-slate-500 mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3 font-mono">
+              Detected columns: {activeDataset.columns.join(', ')}
+            </p>
+          )}
+          <p className="text-xs text-slate-500 mt-3">
+            Upload or select a student study dataset with numeric columns (e.g.,{' '}
+            <span className="font-mono">study_hours_daily</span>, <span className="font-mono">attendance_pct</span>,{' '}
+            <span className="font-mono">exam_score</span>).
+          </p>
+          <Link
+            to="/datasets"
+            className="inline-flex items-center gap-1.5 mt-5 px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold rounded-lg transition-colors"
+          >
+            Go to Dataset Manager <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       ) : edaData ? (
         <>
           {/* Descriptive Statistics Table */}
